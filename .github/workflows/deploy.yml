@@ -1,0 +1,55 @@
+name: Full Stack CI/CD
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Deploy to Server
+        uses: appleboy/ssh-action@v1.0.3
+
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.PORT }}
+
+          script: |
+
+            echo "Starting Deployment"
+
+            cd /var/www/project
+
+            echo "Pulling Latest Code"
+            git pull origin main
+
+            echo "Installing Frontend Dependencies"
+            cd frontend
+            npm install
+            npm run build
+
+            echo "Restarting Frontend"
+            pm2 restart frontend
+
+            echo "Installing Admin Dependencies"
+            cd ../admin
+            npm install
+            npm run build
+
+            echo "Restarting Admin"
+            pm2 restart admin
+
+            echo "Installing Backend Dependencies"
+            cd ../backend
+            npm install
+
+            echo "Restarting Backend"
+            pm2 restart backend
+
+            echo "Deployment Completed"
